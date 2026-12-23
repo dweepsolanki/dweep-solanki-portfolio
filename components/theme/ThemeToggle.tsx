@@ -17,7 +17,7 @@ function useSwitchTheme() {
 }
 
 /** next-themes only knows the resolved theme on the client; false until mount. */
-export function useMounted() {
+function useMounted() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   return mounted;
@@ -27,8 +27,8 @@ export function useMounted() {
  * Header icon button. Shows the icon of the theme it switches TO (moon in
  * light, sun in dark). Before mount it renders the same box with an empty
  * 14px slot, so there is no layout shift and no hydration mismatch.
- * `-my-2 py-2 -mx-1 px-1` matches the MENU button's enlarged touch target
- * without making the header taller.
+ * It's a 44px square (the minimum comfortable touch target) pulled in by
+ * negative margins, so the header doesn't get taller.
  */
 export function ThemeToggle() {
   const { next, switchTheme } = useSwitchTheme();
@@ -41,7 +41,7 @@ export function ThemeToggle() {
       onClick={switchTheme}
       aria-label={label}
       title={label}
-      className="-mx-1 -my-2 inline-flex items-center px-1 py-2 text-ink-faint transition-colors duration-150 hover:text-lime"
+      className="-m-[15px] inline-flex h-11 w-11 items-center justify-center text-ink-muted transition-colors duration-150 hover:text-accent"
     >
       {!mounted ? (
         <span className="block h-[14px] w-[14px]" />
@@ -65,10 +65,10 @@ export function ThemeMenuRow() {
       type="button"
       onClick={switchTheme}
       aria-label={current ? `Theme: ${current}. Switch to ${next} theme` : 'Switch theme'}
-      className="flex w-full items-center justify-between py-4 font-mono text-xs tracking-[0.12em] text-ink-muted transition-colors duration-150 hover:text-lime"
+      className="label flex w-full items-center justify-between py-4 text-ink-muted transition-colors duration-150 hover:text-accent"
     >
       <span>THEME: {current ? current.toUpperCase() : '—'}</span>
-      <span className="text-ink-faint" aria-hidden="true">
+      <span className="text-ink-muted" aria-hidden="true">
         {current ? `→ ${next.toUpperCase()}` : ''}
       </span>
     </button>

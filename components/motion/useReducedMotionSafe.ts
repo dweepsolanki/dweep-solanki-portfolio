@@ -36,3 +36,10 @@ export function useReducedMotionSafe(): boolean {
 
   return mounted ? Boolean(prefersReducedMotion) : false;
 }
+
+/**
+ * The one transition allowed under reduced motion: an opacity fade of
+ * 150ms, no delay (plan Global Constraints). Use as
+ * `transition={reduce ? REDUCED_FADE : normalTransition}`.
+ */
+export const REDUCED_FADE = { duration: 0.15 } as const;

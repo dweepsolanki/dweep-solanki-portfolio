@@ -1,4 +1,6 @@
 {
+  "root": true,
+  "ignorePatterns": ["**/._*"],
   "extends": "next/core-web-vitals",
   "rules": {
     "no-restricted-imports": [

@@ -126,5 +126,5 @@ export function useTerminalCommands(onExit: () => void) {
     [history, historyIndex]
   );
 
-  return { lines, setLines, submit, autocomplete, navigateHistory, BOOT_SEQUENCE, COMMANDS };
+  return { lines, setLines, submit, autocomplete, navigateHistory, BOOT_SEQUENCE };
 }

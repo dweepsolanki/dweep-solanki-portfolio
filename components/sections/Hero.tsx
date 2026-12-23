@@ -1,159 +1,196 @@
 'use client';
 
-import { useRef } from 'react';
-import { motion, useScroll, useTransform, useMotionValue, useSpring } from 'framer-motion';
-import { useReducedMotionSafe } from '@/components/motion/useReducedMotionSafe';
+import { useEffect, useRef, useState } from 'react';
+import { HeroStill } from '@/components/drawing/HeroStill';
 import { ChapterMarker } from '@/components/chapter/ChapterMarker';
-import { MagneticButton } from '@/components/motion/MagneticButton';
-import { GridDistort } from '@/components/motion/GridDistort';
-import { Reveal } from '@/components/motion/Reveal';
+import { TitleBlock } from '@/components/hero/TitleBlock';
+import { useScrollScene } from '@/components/motion/useScrollScene';
+import { useReducedMotionSafe } from '@/components/motion/useReducedMotionSafe';
+import { startClock } from '@/lib/clock';
+import { heroFormsFor } from '@/lib/drawing/heroForms';
+import { HERO_REST, heroActs, heroForm, score } from '@/lib/drawing/score';
+import { EASE_DRAW } from '@/lib/motion';
 
 const KEYWORDS = ['ENGINEER', 'BUILDER', 'SECURITY', 'AI', 'PRODUCT', 'STARTUPS', 'SYSTEMS'];
+const DISCIPLINES = ['Software', 'Security', 'AI'];
+/** The box each drawing is fitted into; the still and the live drawing both
+    use it. All run the full width, behind the name. */
+const SLOTS = [
+  'inset-0',
+  '-inset-x-[7vw] top-[12rem] bottom-[16rem] lg:-inset-x-[3vw] lg:bottom-auto lg:top-[8svh] lg:h-[62svh]',
+  'inset-x-0 top-[4.5rem] bottom-[18rem] lg:bottom-auto lg:top-[9svh] lg:h-[62svh]',
+];
 
+/**
+ * The opening scene. The name is real text in the server HTML and never
+ * animates (it is the page's LCP element). Behind it one drawing fills the
+ * screen: a system you ride down through, a lock that opens, a voice that is
+ * understood. The scroll plays each one and turns it into the next; pointing
+ * at a discipline does the same.
+ */
 export function Hero() {
-  const sectionRef = useRef<HTMLElement>(null);
+  const scene = useRef<HTMLElement>(null);
+  /** Form position and actions from the scroll, and how far a hovered
+      discipline pulls the position away and plays its own action. */
+  const pos = useRef({ scroll: 0, pull: 0, play0: 0, play1: 0, play2: 0, acts: [0, 0, 0] });
+  const [form, setForm] = useState(0);
+  const [stillForm, setStillForm] = useState(0);
   const reduceMotion = useReducedMotionSafe();
+  const [narrow, setNarrow] = useState(false); // which lock the still shows
+  useEffect(() => setNarrow(window.innerWidth < 768), []);
 
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] });
-  const heroScale = useTransform(scrollYProgress, [0, 1], [1, 0.92]);
-  const heroY = useTransform(scrollYProgress, [0, 1], [0, -40]);
-  const heroOpacity = useTransform(scrollYProgress, [0, 1], [1, 0.4]);
-  const keywordSpacing = useTransform(scrollYProgress, [0, 1], ['0em', '0.35em']);
-  const keywordOpacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
+  const publish = () => {
+    const { scroll, pull, play0, play1, play2, acts } = pos.current;
+    score.hero = Math.min(2, Math.max(0, scroll + pull));
+    score.act = [Math.max(acts[0]!, play0), Math.max(acts[1]!, play1), Math.max(acts[2]!, play2)];
+    show(Math.round(score.hero));
+  };
+  const show = (i: number) => {
+    setForm(i);
+    // The still is hidden while the live drawing runs: don't redraw it mid-scroll.
+    if (document.documentElement.dataset.gl !== 'on') setStillForm(i);
+  };
 
-  // Cursor-reactive metadata (spec §4.1) — small, rAF-synced via spring, no re-renders.
-  const mvX = useMotionValue(0);
-  const mvY = useMotionValue(0);
-  const springX = useSpring(mvX, { damping: 20, stiffness: 150 });
-  const springY = useSpring(mvY, { damping: 20, stiffness: 150 });
+  useScrollScene(scene, ({ ScrollTrigger }, trigger) => {
+    ScrollTrigger.create({
+      trigger,
+      start: 'top top',
+      end: 'bottom bottom',
+      onUpdate: ({ progress }) => {
+        pos.current.scroll = heroForm(progress);
+        pos.current.acts = heroActs(progress);
+        publish();
+      },
+      onRefresh: ({ progress }) => {
+        pos.current.scroll = heroForm(progress);
+        pos.current.acts = heroActs(progress);
+        publish();
+      },
+    });
+  });
 
-  function handlePointerMove(e: React.PointerEvent<HTMLElement>) {
-    if (reduceMotion) return;
-    const rect = sectionRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const relX = (e.clientX - rect.left - rect.width / 2) / rect.width;
-    const relY = (e.clientY - rect.top - rect.height / 2) / rect.height;
-    mvX.set(relX * 10);
-    mvY.set(relY * 10);
+  useEffect(
+    () => () => {
+      score.hero = 0;
+      score.act = [0, 0, 0];
+    },
+    []
+  );
+
+  /** Pull the drawing to a form, or let it go back to where the scroll has it. */
+  async function pull(target: number | null) {
+    const clock = await startClock();
+    if (!clock) {
+      if (target !== null) show(target);
+      return;
+    }
+    clock.gsap.to(pos.current, {
+      pull: target === null ? 0 : target - pos.current.scroll,
+      duration: 0.9,
+      ease: EASE_DRAW,
+      overwrite: true, // starts again from wherever the drawing is now
+      onUpdate: publish,
+    });
+    clock.gsap.to(pos.current, {
+      play0: target === 0 ? 1 : 0,
+      play1: target === 1 ? 1 : 0,
+      play2: target === 2 ? 1 : 0,
+      duration: target === null ? 0.9 : 2.4,
+      delay: target === null ? 0 : 0.45,
+      ease: 'sine.inOut',
+      onUpdate: publish,
+    });
+  }
+
+  function goTo(i: number) {
+    const el = scene.current;
+    if (!el) return;
+    const run = el.offsetHeight - window.innerHeight;
+    if (reduceMotion || run < 10) {
+      show(i);
+      return;
+    }
+    void pull(null);
+    void startClock().then((clock) => {
+      const top = el.offsetTop + run * HERO_REST[i]!;
+      if (clock?.lenis) clock.lenis.scrollTo(top);
+      else window.scrollTo({ top, behavior: 'smooth' });
+    });
   }
 
   return (
-    <section
-      ref={sectionRef}
-      onPointerMove={handlePointerMove}
-      className="relative flex min-h-[100svh] flex-col justify-center overflow-hidden px-6 pt-28 md:px-12"
-    >
-      <GridDistort />
+    <>
+      <section ref={scene} data-scene className="relative moving:h-[270svh] moving:lg:h-[330svh]">
+        <div data-draw-host className="sticky top-0 flex h-[100svh] min-h-[34rem] flex-col overflow-hidden px-6 pb-5 pt-20 md:px-[4vw] lg:pb-0 lg:[@media(max-height:700px)]:pt-14">
+          {SLOTS.map((slot, i) => (
+            <div key={i} data-draw={`hero-${i}`} aria-hidden="true" className={`pointer-events-none absolute ${slot}`}>
+              {stillForm === i && <HeroStill form={heroFormsFor(narrow)[i]!} className={i === 0 ? 'hero-stack' : ''} />}
+            </div>
+          ))}
 
-      <motion.div
-        style={reduceMotion ? undefined : { scale: heroScale, y: heroY, opacity: heroOpacity }}
-        className="relative z-10 mx-auto w-full max-w-6xl"
-      >
-        {/* 1. status + metadata entrance */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          style={reduceMotion ? undefined : { x: springX, y: springY }}
-          className="mb-6 flex flex-wrap items-center gap-4 font-mono text-[11px] tracking-[0.12em] text-ink-muted"
-        >
-          <span className="inline-flex items-center gap-2 rounded-full border border-lime/30 bg-lime/5 px-3 py-1 text-lime">
-            <span className="status-dot h-1.5 w-1.5 rounded-full bg-lime" />
-            CURRENTLY BUILDING
-          </span>
-          <span>12.9716° N · 77.5946° E · IST</span>
-        </motion.div>
+          {/* Keeps the lines off the header, which has no background at the top. */}
+          <div aria-hidden="true" className="quiet absolute inset-x-0 top-0 h-9" />
+          <ChapterMarker label="01 / INTRODUCTION" className="quiet relative block w-fit" />
+          <h1 className="relative z-10 mt-3 font-display text-name font-bold text-ink">
+            <span className="block">Dweep</span> <span className="block">Solanki</span>
+          </h1>
 
-        {/* 2. chapter marker */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="mb-4"
-        >
-          <ChapterMarker label="01 / INTRODUCTION" />
-        </motion.div>
+          <div className="relative mt-auto grid gap-5 lg:grid-cols-12 lg:items-end lg:pb-8 lg:[@media(max-height:700px)]:pb-4">
+            <div className="quiet relative w-fit lg:col-span-7">
+              <p className="font-display text-xl font-semibold text-ink md:text-2xl">Builder across software, security &amp; AI</p>
+              <p className="label mt-1 text-accent">CUSTOMERS · PRODUCT · ENGINEERING</p>
+              <p className="mt-3 max-w-[34rem] text-base leading-relaxed text-ink-muted md:text-xl">
+                I build technology at the intersection of software, security, AI and real-world problems.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <a
+                  href="#work"
+                  className="press inline-flex min-h-11 items-center rounded bg-accent-fill px-5 py-2.5 text-base font-medium text-on-accent hover:bg-accent-fill-hover"
+                >
+                  Explore my work →
+                </a>
+                <a
+                  href="#contact"
+                  className="press inline-flex min-h-11 items-center rounded border border-line-strong bg-paper px-5 py-2.5 text-base font-medium text-ink hover:border-accent hover:text-accent"
+                >
+                  Let&apos;s talk
+                </a>
+              </div>
+            </div>
 
-        {/* 3. masked headline reveal */}
-        <h1 className="font-display text-[15vw] font-semibold leading-[0.95] tracking-tight text-ink sm:text-[10vw] md:text-[7.5rem]">
-          <Reveal variant="mask">DWEEP SOLANKI</Reveal>
-        </h1>
-
-        {/* 4. role / subheading reveal */}
-        <div className="mt-6">
-          <Reveal delay={0.15}>
-            <p className="font-display text-2xl font-medium text-ink md:text-3xl">Builder across software, security &amp; AI</p>
-          </Reveal>
-          <Reveal delay={0.22}>
-            <p className="mt-1 font-mono text-xs tracking-[0.15em] text-lime">CUSTOMERS · PRODUCT · ENGINEERING</p>
-          </Reveal>
-        </div>
-
-        {/* 5. body copy reveal */}
-        <Reveal delay={0.3} className="mt-6 max-w-xl">
-          <p className="text-lg text-ink-muted md:text-xl">
-            I build technology at the intersection of software, security, AI and real-world problems.
-          </p>
-        </Reveal>
-
-        {/* 6. CTA reveal */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.4, type: 'spring', stiffness: 260, damping: 20 }}
-          className="mt-10 flex flex-wrap items-center gap-4"
-        >
-          <MagneticButton
-            as="a"
-            href="#work"
-            className="rounded-full bg-lime-fill px-6 py-3 text-sm font-semibold text-on-lime shadow-cta transition-colors duration-150 hover:bg-lime-dim"
-          >
-            EXPLORE MY WORK →
-          </MagneticButton>
-          <MagneticButton
-            as="a"
-            href="#contact"
-            className="rounded-full border border-line-strong px-6 py-3 text-sm font-semibold text-ink transition-colors duration-150 hover:border-lime/50"
-          >
-            LET&apos;S TALK
-          </MagneticButton>
-        </motion.div>
-
-        {/* 7. terminal status block reveal */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.55 }}
-          className="mt-14 max-w-md rounded-lg border border-line bg-card shadow-card p-5 font-mono text-xs"
-        >
-          <p className="text-lime">SYSTEM / AVAILABLE</p>
-          <p className="mt-1 text-ink-muted">BUILDING IDEAS INTO USEFUL SYSTEMS</p>
-          <div className="mt-4 space-y-1 text-ink-faint">
-            <TerminalStatusLine delay={0.7} label="MODE" value="PRESENT" />
-            <TerminalStatusLine delay={0.82} label="SIGNAL" value="CLEAR" />
-            <TerminalStatusLine delay={0.94} label="STATUS" value="BUILDING" />
+            <ul className="quiet relative order-first flex w-fit gap-5 lg:order-none lg:col-span-5 lg:flex-col lg:items-end lg:gap-0 lg:justify-self-end" onPointerLeave={(e) => e.pointerType === 'mouse' && void pull(null)}>
+              {DISCIPLINES.map((name, i) => (
+                <li key={name}>
+                  <button
+                    type="button"
+                    aria-pressed={form === i}
+                    onPointerEnter={(e) => e.pointerType === 'mouse' && void pull(i)}
+                    onClick={() => goTo(i)}
+                    className={`press inline-flex min-h-11 items-center font-display text-xl font-semibold transition-colors duration-100 motion-reduce:transition-none lg:text-3xl ${
+                      form === i ? 'text-accent' : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    {name}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
-        </motion.div>
-      </motion.div>
 
-      {/* Keyword row — no longer an infinite marquee; static until scroll begins,
-          then tracks outward and fades as the hero compresses (spec §4.1) */}
-      <motion.div
-        style={reduceMotion ? undefined : { letterSpacing: keywordSpacing, opacity: keywordOpacity }}
-        className="relative z-10 mt-16 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[11px] uppercase text-ink-faint"
-      >
-        {KEYWORDS.map((word) => (
-          <span key={word}>{word}</span>
-        ))}
-      </motion.div>
-    </section>
-  );
-}
+          <TitleBlock strip className="relative -mx-[4vw] hidden lg:block" />
+          {/* A few points stand nearer than the rest, clear of the name. */}
+          <canvas data-draw-front aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 h-full w-full" />
+        </div>
+      </section>
 
-function TerminalStatusLine({ label, value, delay }: { label: string; value: string; delay: number }) {
-  return (
-    <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, delay }}>
-      {label}: <span className="text-ink-muted">{value}</span>
-    </motion.p>
+      <div className="px-6 pt-12 md:px-[4vw] lg:pt-[12svh]">
+        <TitleBlock className="mb-12 lg:hidden" />
+        <ul className="quiet relative flex flex-wrap gap-x-5 gap-y-1 font-display text-base font-medium text-ink-muted lg:justify-between lg:gap-x-8 lg:text-xl">
+          {KEYWORDS.map((word) => (
+            <li key={word}>{word}</li>
+          ))}
+        </ul>
+      </div>
+    </>
   );
 }

@@ -31,11 +31,27 @@ export interface Project {
   treatment: ProjectTreatment;
   /** Required when treatment is 'diagram'. */
   diagram?: ProjectDiagram;
-  /** Path under /public to the project's visual asset */
+  /**
+   * The project's visual. To swap one, put the file in /public and change the
+   * path here; no component needs to change. It is shown whole, in a
+   * frame of its own shape: 3:2 unless `imageAspect` says otherwise.
+   */
   image: string;
+  /** Width ÷ height of the image, when it isn't 3:2. */
+  imageAspect?: number;
+  /** Full screen crops tall images. Which part to keep: the middle, unless this says the top. */
+  imageFocus?: 'top';
+  /**
+   * Optional short, silent, looping clip (.mp4 or .webm, under /public) shown
+   * in place of `image`. Keep `image` too: it is the poster while the clip
+   * loads, and what visitors with reduced motion see.
+   */
+  video?: string;
   /** Repository URL, when one exists. Omitted (not fabricated) for projects
    * still under development — e.g. Project Mactus. */
   githubUrl?: string;
+  /** Shown as a badge where the GitHub link would be. */
+  status?: 'in-development';
 }
 
 // Content sourced verbatim from the live Framer site — nothing invented.
@@ -48,7 +64,7 @@ export const projects: Project[] = [
     description:
       'A digital pension onboarding platform designed to simplify retirement planning and improve financial literacy for first-time National Pension System users.',
     tags: ['GUIDED ONBOARDING', 'RETIREMENT PROJECTIONS', 'PERSONALIZED DASHBOARDS', 'FINANCIAL LITERACY'],
-    result: '2ND PLACE · 5,000+ TEAMS',
+    result: '2nd place',
     footerNote: 'EDITORIAL PRODUCT STUDY',
     treatment: 'diagram',
     // Mapped from pension-pathfinder-Backend: app/api/projection.py and app/engine/.
@@ -89,6 +105,7 @@ export const projects: Project[] = [
     description:
       'An AI-powered grievance resolution platform addressing scam reporting, payment disputes and financial fraud awareness for underserved communities.',
     tags: ['AI', 'FINTECH', 'VOICE', 'FRAUD', 'GRIEVANCES', 'REGTECH'],
+    result: '2nd place',
     footerNote: 'EDITORIAL PRODUCT STUDY',
     treatment: 'diagram',
     // Mapped from TrackC-Grievance-AI-Backend: app/api/complaint_routes.py,
@@ -244,6 +261,8 @@ export const projects: Project[] = [
       ],
     },
     image: '/images/projects/secureshare-vault.png',
+    imageAspect: 1402 / 1122,
+    imageFocus: 'top',
     githubUrl: 'https://github.com/dweepsolanki/secure-file-sharing',
   },
   {
@@ -257,6 +276,8 @@ export const projects: Project[] = [
     footerNote: 'CLEAN · UNINSTALL · MANAGE',
     treatment: 'quiet',
     image: '/images/projects/project-mactus.png',
+    imageAspect: 1,
     // No githubUrl: Mactus is still under development — no repository invented.
+    status: 'in-development',
   },
 ];
