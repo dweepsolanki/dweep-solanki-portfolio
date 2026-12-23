@@ -5,7 +5,9 @@ export interface ThinkingPost {
   date: string; // ISO date (YYYY-MM-DD), or empty if unknown
   topic: string;
   url: string;
-  image?: string;
+  image: string;
+  /** Height for a width of 1. Photos are shown whole, except for a band of app UI under one of them. */
+  imageShape: number;
 }
 
 // Real LinkedIn posts. The first four were selected as the strongest of
@@ -39,6 +41,8 @@ export const thinkingPosts: ThinkingPost[] = [
     topic: 'PFRDA · National Pension System',
     url: 'https://www.linkedin.com/posts/dweep-solanki_pfrda-nps-npszarurihai-activity-7440422967563505664-pWMg',
     image: '/images/thinking/pfrda-iit-kanpur.png',
+    // The photo ends here: the source's bottom 22% is an empty dark app-UI band.
+    imageShape: (1244 / 1550) * 0.78,
   },
   {
     id: 'rbi-harbinger',
@@ -49,6 +53,7 @@ export const thinkingPosts: ThinkingPost[] = [
     topic: 'RBI HaRBInger · AI Grievance Resolution',
     url: 'https://www.linkedin.com/posts/dweep-solanki_harbinger-publicspeaking-startupjourney-activity-7451658434761895936-1WPl',
     image: '/images/thinking/rbi-harbinger.png',
+    imageShape: 1430 / 1314,
   },
   {
     id: 'uidai-sitaa',
@@ -59,6 +64,7 @@ export const thinkingPosts: ThinkingPost[] = [
     topic: 'UIDAI · Aadhaar · Contactless Fingerprint',
     url: 'https://www.linkedin.com/posts/dweep-solanki_sitaa-uidai-aadhaar-activity-7458547099652001792-aFOm',
     image: '/images/thinking/uidai-sitaa.png',
+    imageShape: 1378 / 1828,
   },
   {
     id: 'cyseck',
@@ -69,6 +75,7 @@ export const thinkingPosts: ThinkingPost[] = [
     topic: 'CySecK · IISc Bangalore · Cybersecurity',
     url: 'https://www.linkedin.com/posts/dweep-solanki_cybersecurity-iisc-cyseck-activity-7440071532762157056-uzVm',
     image: '/images/thinking/cyseck.png',
+    imageShape: 1354 / 1312,
   },
   {
     id: 'fedex-iit-madras',
@@ -79,6 +86,7 @@ export const thinkingPosts: ThinkingPost[] = [
     topic: 'FedEx · IIT Madras · Startup Ecosystem',
     url: 'https://www.linkedin.com/posts/dweep-solanki_fedex-iitmadras-startup-activity-7465805907784994818-TRN6',
     image: '/images/thinking/fedex-iit-madras.png',
+    imageShape: 1366 / 1312,
   },
   {
     id: 'google',
@@ -86,8 +94,17 @@ export const thinkingPosts: ThinkingPost[] = [
     excerpt:
       'A post on AI, Google Cloud and Google DeepMind — read the original on LinkedIn for the full note.',
     date: '2026-08-12',
-    topic: 'Google · Google Cloud · Google DeepMind',
+    topic: 'Google Deep Research',
     url: 'https://www.linkedin.com/posts/dweep-solanki_ai-googlecloud-googledeepmind-activity-7493154357706665984-q5Jj',
     image: '/images/thinking/google.png',
+    imageShape: 1742 / 1312,
   },
 ];
+
+/**
+ * The topic line under a post title adds nothing when it repeats the title
+ * word for word, so cards and the expanded panel skip it in that case.
+ */
+export function hasDistinctTopic(post: ThinkingPost): boolean {
+  return post.topic.trim().toLowerCase() !== post.title.trim().toLowerCase();
+}

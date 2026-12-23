@@ -3,62 +3,56 @@
 @tailwind utilities;
 
 :root {
-  /* --font-inter / --font-jetbrains-mono are set by next/font in app/layout.tsx */
-  --font-display: var(--font-inter), system-ui, sans-serif;
-  --font-body: var(--font-inter), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  /* --font-plex-cond / --font-plex / --font-plex-mono are set by next/font in app/layout.tsx */
+  --font-display: var(--font-plex-cond), system-ui, sans-serif;
+  --font-body: var(--font-plex), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
-  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-utility: cubic-bezier(0.4, 0, 0.2, 1);
+  /* The v3 motion language, with lib/motion.ts */
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-press: 120ms;
+  --t-ui: 240ms;
 }
 
-/* Theme tokens. next-themes puts .light or .dark on <html>; any element with
-   class="dark" (the terminal, captions over photos) re-declares the dark set
-   so it stays dark on a light page. Channel values (`r g b`) are read by
-   tailwind.config.ts as rgb(var(--x) / alpha). Contrast ratios are listed
-   in the README. */
+/* Theme tokens — the only place colour values live. next-themes puts .light
+   or .dark on <html>; any element with class="dark" (the terminal, captions
+   over photos) re-declares the dark set so it stays dark on a light page.
+   Channel tokens (`r g b`) are read by tailwind.config.ts as
+   rgb(var(--x) / <alpha-value>) so opacity modifiers work; the rest are
+   full colours. Contrast (WCAG) against paper / surface is in
+   README.md, section 5. */
 :root,
 .light {
-  --graphite: 250 250 250; /* #FAFAFA page */
-  --graphite-deep: 255 255 255; /* #FFFFFF dialogs, image wells */
-  --ink: 23 23 23; /* #171717 */
-  --ink-muted: 77 77 77; /* #4D4D4D */
-  --ink-faint: 102 102 102; /* #666666 */
-  --lime: 74 119 14; /* #4A770E — accent text/lines; fills use lime-fill */
-  --amber: 173 80 9; /* #AD5009 */
-  --card: #ffffff;
-  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 12px rgb(0 0 0 / 0.04);
-  --cta-shadow: inset 0 0 0 1px rgb(74 119 14 / 0.35), 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(74 119 14 / 0.12);
-  --inset: #f2f2f2;
-  --line: #ebebeb;
-  --line-strong: #d4d4d4;
-  --scrim: rgb(10 10 12 / 0.4);
-  --scrollbar: #bfbfc3;
-  --env-glow-opacity: 0.08;
-  --env-vignette: rgb(0 0 0 / 0.06);
-  --env-grain-blend: multiply;
+  --paper: 238 243 248; /* #EEF3F8 drafting film */
+  --surface: 248 250 252; /* #F8FAFC sheets, dialogs */
+  --ink: 13 34 56; /* #0D2238 */
+  --ink-muted: 68 87 108; /* #44576C */
+  --accent: 31 79 209; /* #1F4FD1 cobalt */
+  --signal: 138 90 0; /* #8A5A00 */
+  --accent-fill: #1f4fd1;
+  --accent-fill-hover: #1a43b3;
+  --on-accent: #ffffff;
+  --line: #b9c7d6;
+  --line-strong: #6e8297;
+  --scrim: rgb(13 34 56 / 0.45);
+  --scrollbar: #9fb0c2;
   color-scheme: light;
 }
 
 .dark {
-  --graphite: 10 10 12; /* #0A0A0C */
-  --graphite-deep: 11 11 14; /* #0B0B0E */
-  --ink: 245 245 242; /* #F5F5F2 */
-  --ink-muted: 154 154 158; /* #9A9A9E */
-  --ink-faint: 131 131 136; /* #838388 (was #6B6B70, 3.2:1 on Thinking cards) */
-  --lime: 198 255 61; /* #C6FF3D */
-  --amber: 255 176 32; /* #FFB020 */
-  --card: rgb(255 255 255 / 0.02);
-  --card-shadow: 0 0 #0000;
-  --cta-shadow: 0 0 #0000;
-  --inset: rgb(0 0 0 / 0.2);
-  --line: rgb(245 245 242 / 0.1);
-  --line-strong: rgb(245 245 242 / 0.2);
-  --scrim: rgb(0 0 0 / 0.7);
-  --scrollbar: #3a3a40;
-  --env-glow-opacity: 0.12;
-  --env-vignette: rgb(0 0 0 / 0.55);
-  --env-grain-blend: overlay;
+  --paper: 11 31 51; /* #0B1F33 blueprint */
+  --surface: 16 38 61; /* #10263D */
+  --ink: 230 238 246; /* #E6EEF6 */
+  --ink-muted: 159 179 200; /* #9FB3C8 */
+  --accent: 130 180 255; /* #82B4FF */
+  --signal: 242 193 78; /* #F2C14E */
+  --accent-fill: #82b4ff;
+  --accent-fill-hover: #a3c7ff;
+  --on-accent: #0b1f33;
+  --line: #2a4561;
+  --line-strong: #5a7b9c;
+  --scrim: rgb(4 12 22 / 0.7);
+  --scrollbar: #36587a;
   color-scheme: dark;
 }
 
@@ -66,43 +60,173 @@
   scrollbar-color: var(--scrollbar) transparent;
 }
 
+/* Smooth scrolling for in-page links, switched on by SiteShell once the
+   page has hydrated. If it applied from the start, a deep link such as
+   /#thinking animated a 10,000px scroll during load, aimed at where the
+   section was before the web fonts swapped in; on a slow connection the
+   swap made the sections above ~260px shorter and the scroll overshot.
+   An instant jump lets the browser's scroll anchoring hold the section in
+   place through the swap. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-smooth-scroll] {
+    scroll-behavior: smooth;
+  }
+}
+
 html {
-  scroll-behavior: smooth;
+  /* No grey flash over tapped elements on iOS/Android; controls have their
+     own press states (active: / whileTap). */
+  -webkit-tap-highlight-color: transparent;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+/* Fire taps immediately instead of waiting to see if it's a double-tap zoom. */
+a,
+button,
+[role='button'] {
+  touch-action: manipulation;
 }
 
+/* When Tab or Shift+Tab scrolls a control into view, keep it clear of the
+   fixed header (65px tall) instead of parking it underneath at y=0. Only
+   focusable elements get the margin; section anchors (in-page nav and deep
+   links) land where they did before. */
+a,
+button,
+[tabindex] {
+  scroll-margin-top: 5rem;
+}
+
+/* The paper colour is on <html> only: the drawing sits behind the page at
+   z-index -1, and a background here would paint over it. */
 body {
-  background-color: rgb(var(--graphite));
   color: rgb(var(--ink));
-  overflow-x: hidden;
+  /* clip, not hidden: while a dialog locks scrolling on <html>, hidden would
+     turn <body> into a scroll container and un-stick every sticky scene. */
+  overflow-x: clip;
 }
 
-/* Chapter marker tracking */
+/* Small caps labels (chapter markers, title blocks, tags): the drawing's
+   lettering — condensed, tracked, always uppercase. */
+.label,
 .chapter-label {
-  font-family: var(--font-mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-weight: 600;
   font-size: 0.75rem;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-/* Status pulse — the only permitted continuously-looping animation */
-@keyframes status-pulse {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
+/* A wrapping row of items separated by '·'. Each item draws its own dot in
+   the gap to its left; an item that starts a line has its dot outside the
+   row, where overflow clips it, so no line starts or ends with a dot. The
+   empty alt text (second content line) keeps the dot out of screen readers. */
+.sep-row {
+  --sep-gap: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem var(--sep-gap);
+  overflow: hidden;
 }
-.status-dot {
-  animation: status-pulse 2.4s ease-in-out infinite;
+.sep-row > * {
+  position: relative;
+}
+.sep-row > *::before {
+  content: '·';
+  content: '·' / '';
+  position: absolute;
+  top: 0;
+  right: 100%;
+  width: var(--sep-gap);
+  text-align: center;
+}
+
+/* Once the WebGL drawing has a frame up, the still drawings step aside. They
+   stay in the page (visibility, not display) so nothing moves. */
+html[data-gl='on'] [data-form-svg]:not([data-still]) {
+  visibility: hidden;
+}
+
+/* The drawings between the hero and Work, and the line that joins them, are
+   live only on laptops; phones draw these stills as the page scrolls. */
+html[data-gl='on'][data-trail='gl'] [data-trail-svg] {
+  visibility: hidden;
+}
+
+/* The architecture's four layers settle onto each other, once, on load. CSS
+   only, so it runs before any script does. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-stack > g {
+    animation: stack 900ms var(--ease-settle) calc(var(--i) * -70ms + 260ms) both;
+  }
+}
+/* Small text over the drawing: the lines dim to almost nothing around it. */
+.quiet::before {
+  content: '';
+  position: absolute;
+  inset: -2px -4px;
+  z-index: -1;
+  background: rgb(var(--paper) / 0.86);
+  box-shadow: 0 0 26px 22px rgb(var(--paper) / 0.86);
+}
+.quiet {
+  isolation: isolate;
+}
+@keyframes stack {
+  from { transform: translateY(-46px); opacity: 0; }
+}
+
+/* Work scene. Its text leaves before the picture moves and returns after it
+   is back; the case-study text does the opposite. Fades only: nothing slides
+   past anything else. */
+.scene-text {
+  transition: opacity var(--t-press) linear, visibility 0s;
+}
+.scene-text[data-away='true'] {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 90ms linear, visibility 0s 90ms;
+}
+.study-text {
+  opacity: 0;
+  visibility: hidden;
+}
+.study-text[data-visible='true'] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--t-ui) linear;
+}
+/* A step's label lands when the line reaches it, and lifts off again when the
+   scroll goes back. */
+.step-label {
+  transition: opacity var(--t-ui) var(--ease-settle), transform var(--t-ui) var(--ease-settle);
+}
+.step-label[data-on='false'] {
+  opacity: 0;
+  transform: translateY(10px);
+}
+/* Corner marks of the drawn frame the picture lands in. */
+.picture-frame {
+  position: absolute;
+  inset: -12px;
+  --mark: rgb(var(--accent));
+  background:
+    linear-gradient(var(--mark), var(--mark)) 0 0 / 18px 1px, linear-gradient(var(--mark), var(--mark)) 0 0 / 1px 18px,
+    linear-gradient(var(--mark), var(--mark)) 100% 0 / 18px 1px, linear-gradient(var(--mark), var(--mark)) 100% 0 / 1px 18px,
+    linear-gradient(var(--mark), var(--mark)) 0 100% / 18px 1px, linear-gradient(var(--mark), var(--mark)) 0 100% / 1px 18px,
+    linear-gradient(var(--mark), var(--mark)) 100% 100% / 18px 1px, linear-gradient(var(--mark), var(--mark)) 100% 100% / 1px 18px;
+  background-repeat: no-repeat;
+}
+
+/* Press feedback, on every input type. */
+.press {
+  transition: transform var(--t-press) ease-out, color var(--t-press), background-color var(--t-press), border-color var(--t-press);
+}
+.press:active {
+  transform: scale(0.97);
 }
 @media (prefers-reduced-motion: reduce) {
-  .status-dot {
-    animation: none;
-    opacity: 1;
-  }
+  .press:active { transform: none; }
 }
 
 /* Terminal blinking cursor */
@@ -122,34 +246,23 @@ body {
 
 /* Focus ring — visible, on-brand, never removed without replacement */
 :focus-visible {
-  outline: 1px solid rgb(var(--lime));
+  outline: 1px solid rgb(var(--accent));
   outline-offset: 3px;
   border-radius: 2px;
 }
 
-/* Cards whose whole surface is a stretched <button> (see ProjectCard.tsx):
-   draw the focus ring around the card rather than the small title button,
-   so keyboard users see the same target that mouse users click. */
-.card-focus-ring:has(.card-trigger:focus-visible) {
-  outline: 1px solid rgb(var(--lime));
-  outline-offset: 3px;
-  border-color: rgb(var(--lime) / 0.5);
-}
-.card-trigger:focus-visible {
-  outline: none;
-}
-
-/* Utility: hide scrollbar for horizontal marquees while keeping function */
-.no-scrollbar::-webkit-scrollbar {
+/* On touch the live drawing is in one scene at a time. While it is on one side
+   of the seam between Proof and Journey, the other side keeps its own piece of
+   the line, so the line is never broken. With a mouse the canvas is behind the
+   whole page, at any width, and draws both sides at once. */
+.line-relay {
   display: none;
+  position: absolute;
+  pointer-events: none;
 }
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-/* Grain texture layer used by ChapterEnvironment */
-.grain-layer {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: var(--env-grain-blend);
+@media not all and (hover: hover) and (pointer: fine) {
+  html[data-motion='on'][data-gl='on'] #proof:has(+ #journey canvas) .line-relay,
+  html[data-motion='on'][data-gl='on'] #journey:not(:has(canvas)) .line-relay {
+    display: block;
+  }
 }

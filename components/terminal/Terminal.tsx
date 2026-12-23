@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useReducedMotionSafe } from '@/components/motion/useReducedMotionSafe';
+import { REDUCED_FADE, useReducedMotionSafe } from '@/components/motion/useReducedMotionSafe';
+import { DialogBackdrop } from '@/components/motion/DialogBackdrop';
 import { X } from 'lucide-react';
 import { useTerminalCommands, type TerminalOutputLine } from './useTerminalCommands';
 import { TerminalLine } from './TerminalLine';
@@ -30,6 +31,7 @@ export function Terminal({ open, onClose }: TerminalProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const triggerElRef = useRef<Element | null>(null);
   useLockBodyScroll(open);
 
@@ -86,6 +88,13 @@ export function Terminal({ open, onClose }: TerminalProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, reduceMotion]);
 
+  // Focus moves into the dialog the moment it opens (the close button), and
+  // on to the input once the boot sequence has typed out. Before, focus
+  // stayed on the page for ~1.7s and Tab reached the content behind.
+  useEffect(() => {
+    if (open) closeButtonRef.current?.focus();
+  }, [open]);
+
   useEffect(() => {
     if (bootComplete && inputRef.current) inputRef.current.focus();
   }, [bootComplete]);
@@ -113,7 +122,10 @@ export function Terminal({ open, onClose }: TerminalProps) {
         if (focusable.length === 0) return;
         const first = focusable[0]!;
         const last = focusable[focusable.length - 1]!;
-        if (e.shiftKey && document.activeElement === first) {
+        if (!panelRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        } else if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
           last.focus();
         } else if (!e.shiftKey && document.activeElement === last) {
@@ -125,7 +137,7 @@ export function Terminal({ open, onClose }: TerminalProps) {
     document.addEventListener('keydown', handleKey);
     return () => {
       document.removeEventListener('keydown', handleKey);
-      if (triggerElRef.current instanceof HTMLElement) triggerElRef.current.focus();
+      if (triggerElRef.current instanceof HTMLElement) triggerElRef.current.focus({ preventScroll: true });
     };
   }, [open, onClose]);
 
@@ -156,38 +168,35 @@ export function Terminal({ open, onClose }: TerminalProps) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
+        <DialogBackdrop
           className="fixed inset-0 z-[60] flex items-start overscroll-contain justify-center bg-scrim p-0 backdrop-blur-sm md:items-center md:p-6"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
+          onClose={onClose}
         >
           <motion.div
             ref={panelRef}
             role="dialog"
             aria-modal="true"
             aria-label="Interactive terminal"
-            onClick={(e) => e.stopPropagation()}
             initial={{ opacity: 0, y: reduceMotion ? 0 : 12, scale: reduceMotion ? 1 : 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: reduceMotion ? 0 : 12, scale: reduceMotion ? 1 : 0.98 }}
-            transition={{ duration: 0.25 }}
-            className="dark flex h-[100svh] w-full flex-col overflow-hidden border border-line bg-graphite-deep font-mono text-sm md:h-[70vh] md:max-w-2xl md:rounded-xl [.light_&]:md:shadow-[0_24px_64px_rgb(0_0_0/0.28)]"
+            transition={reduceMotion ? REDUCED_FADE : { duration: 0.25 }}
+            className="dark flex h-[100svh] w-full flex-col overflow-hidden border border-line bg-surface font-mono text-sm md:h-[70vh] md:max-w-2xl md:rounded"
           >
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
-              <span className="text-ink-faint">~/dweep</span>
+              <span className="text-ink-muted">~/dweep</span>
               <button
                 type="button"
                 onClick={onClose}
+                ref={closeButtonRef}
                 aria-label="Close terminal"
-                className="rounded-full p-1 text-ink-muted hover:text-lime"
+                className="-m-2.5 inline-flex h-11 w-11 items-center justify-center rounded text-ink-muted hover:text-accent"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <div ref={scrollRef} className="flex-1 space-y-1 overflow-y-auto px-4 py-4" aria-live="polite">
+            <div ref={scrollRef} data-lenis-prevent className="flex-1 space-y-1 overflow-y-auto px-4 py-4" aria-live="polite">
               {bootedLines.map((line, i) => (
                 <TerminalLine key={i} line={line} />
               ))}
@@ -196,9 +205,9 @@ export function Terminal({ open, onClose }: TerminalProps) {
               ))}
               {bootComplete && (
                 <div className="flex items-center text-ink">
-                  <span className="mr-2 text-ink-faint">$</span>
+                  <span className="mr-2 text-ink-muted">$</span>
                   <span>{input}</span>
-                  <span className="terminal-caret ml-0.5 inline-block h-4 w-2 bg-lime" />
+                  <span className="terminal-caret ml-0.5 inline-block h-4 w-2 bg-accent" />
                 </div>
               )}
             </div>
@@ -224,7 +233,7 @@ export function Terminal({ open, onClose }: TerminalProps) {
                       key={cmd}
                       type="button"
                       onClick={() => handleChip(cmd)}
-                      className="rounded-full border border-ink/15 px-3 py-2 text-xs text-ink-muted active:border-lime/50 active:text-lime"
+                      className="rounded border border-ink/15 px-3 py-2 text-xs text-ink-muted active:border-accent/50 active:text-accent"
                       style={{ minHeight: 44 }}
                     >
                       {cmd}
@@ -234,7 +243,7 @@ export function Terminal({ open, onClose }: TerminalProps) {
               </div>
             )}
           </motion.div>
-        </motion.div>
+        </DialogBackdrop>
       )}
     </AnimatePresence>
   );

@@ -21,3 +21,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 ._*
+
+# Transitions.dev skill: licensed for use, not for republishing (installed locally only)
+.claude/skills/transitions-dev/
